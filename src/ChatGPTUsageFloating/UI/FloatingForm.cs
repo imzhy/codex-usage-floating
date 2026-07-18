@@ -93,7 +93,7 @@ namespace ChatGPTUsageFloating.UI
             ShowIcon = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
-            Text = "ChatGPT 用量";
+            Text = UiText.For(_settings.LanguageMode).UsageWindowTitle;
             TopMost = true;
 
             _titleFont = PixelFont("Segoe UI Semibold", FloatingVisualStyle.TitleFontPixels, FontStyle.Bold);
@@ -114,6 +114,7 @@ namespace ChatGPTUsageFloating.UI
                 delegate { SwitchDisplayMode(UsageDisplayMode.Taskbar); },
                 ToggleVisibility,
                 ExitApplication,
+                _settings.LanguageMode,
                 out menuItems);
             _menuItems = menuItems;
             _outsideClickMenuCloser = new OutsideClickMenuCloser(_menu);
@@ -131,7 +132,7 @@ namespace ChatGPTUsageFloating.UI
             {
                 ContextMenuStrip = _menu,
                 Icon = notificationIcon,
-                Text = "ChatGPT 用量",
+                Text = UiText.For(_settings.LanguageMode).UsageWindowTitle,
                 Visible = true
             };
             _notifyIcon.DoubleClick += delegate { ShowUsageDisplay(); };
@@ -461,7 +462,10 @@ namespace ChatGPTUsageFloating.UI
         private void DrawLayeredContent(Graphics graphics, float width, float height)
         {
             graphics.TextRenderingHint = FloatingVisualStyle.TextRenderingHint;
-            var display = UsageDisplayFormatter.Create(_usageState, DateTimeOffset.Now);
+            var display = UsageDisplayFormatter.Create(
+                _usageState,
+                DateTimeOffset.Now,
+                _settings.LanguageMode);
             if (_displayMode == UsageDisplayMode.Taskbar)
                 DrawTaskbarWidget(graphics, width, height, display);
             else if (_dockEdge == DockEdge.None || _dockPresentation == DockPresentation.Preview)
@@ -690,7 +694,7 @@ namespace ChatGPTUsageFloating.UI
                     labelBounds,
                     centered);
                 graphics.DrawString(
-                    display.CompactValueText,
+                    display.VerticalCompactValueText,
                     _capsuleFont,
                     valueBrush,
                     valueBounds,
@@ -774,7 +778,10 @@ namespace ChatGPTUsageFloating.UI
 
         private void UpdateTrayText()
         {
-            var display = UsageDisplayFormatter.Create(_usageState, DateTimeOffset.Now);
+            var display = UsageDisplayFormatter.Create(
+                _usageState,
+                DateTimeOffset.Now,
+                _settings.LanguageMode);
             var text = string.Format(
                 CultureInfo.InvariantCulture,
                 "ChatGPT · 5H {0} · 7D {1}",
@@ -872,10 +879,11 @@ namespace ChatGPTUsageFloating.UI
 
         private void UpdateMenuState()
         {
-            TrayMenuFactory.UpdateDisplayMode(_menuItems, _displayMode);
-            _menuItems.VisibilityItem.Text = Visible
-                ? "隐藏用量显示"
-                : "显示用量显示";
+            TrayMenuFactory.UpdateState(
+                _menuItems,
+                _displayMode,
+                Visible,
+                _settings.LanguageMode);
         }
 
         private void CancelActiveDrag()
@@ -899,11 +907,13 @@ namespace ChatGPTUsageFloating.UI
 
             _settingsForm = new SettingsForm(_settings);
             _settingsForm.SettingsChanged += OnSettingsChanged;
+            _settingsForm.LanguageChanged += OnLanguageChanged;
             _settingsForm.FormClosed += delegate
             {
                 if (_settingsForm != null)
                 {
                     _settingsForm.SettingsChanged -= OnSettingsChanged;
+                    _settingsForm.LanguageChanged -= OnLanguageChanged;
                     _settingsForm = null;
                 }
             };
@@ -915,6 +925,25 @@ namespace ChatGPTUsageFloating.UI
         {
             ApplyTheme();
             UpdateTrayText();
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            ApplyLanguage();
+        }
+
+        private void ApplyLanguage()
+        {
+            Text = UiText.For(_settings.LanguageMode).UsageWindowTitle;
+            UpdateMenuState();
+            UpdateTrayText();
+            if (_displayMode == UsageDisplayMode.Taskbar)
+                ApplyTaskbarBounds();
+            else if (_dockEdge != DockEdge.None &&
+                     _dockPresentation == DockPresentation.Capsule &&
+                     !_dockDragging)
+                ApplyDockedBounds(Screen.FromRectangle(Bounds), GetCurrentWindowDpi());
+            RenderLayeredSurface();
         }
 
         private void ApplyTheme()
@@ -1247,7 +1276,10 @@ namespace ChatGPTUsageFloating.UI
 
             _taskbarEdge = taskbar.Edge;
             _appliedDpi = taskbar.Dpi;
-            var display = UsageDisplayFormatter.Create(_usageState, DateTimeOffset.Now);
+            var display = UsageDisplayFormatter.Create(
+                _usageState,
+                DateTimeOffset.Now,
+                _settings.LanguageMode);
             var horizontalLayout = CreateCompactLayout(
                 display,
                 true,
@@ -1448,7 +1480,10 @@ namespace ChatGPTUsageFloating.UI
                 FloatingVisualStyle.FullSize.Width,
                 FloatingVisualStyle.FullSize.Height,
                 dpi);
-            var display = UsageDisplayFormatter.Create(_usageState, DateTimeOffset.Now);
+            var display = UsageDisplayFormatter.Create(
+                _usageState,
+                DateTimeOffset.Now,
+                _settings.LanguageMode);
             var horizontalLayout = CreateCompactLayout(
                 display,
                 true,
@@ -1512,7 +1547,10 @@ namespace ChatGPTUsageFloating.UI
         {
             if (_displayMode == UsageDisplayMode.Taskbar)
             {
-                var display = UsageDisplayFormatter.Create(_usageState, DateTimeOffset.Now);
+                var display = UsageDisplayFormatter.Create(
+                    _usageState,
+                    DateTimeOffset.Now,
+                    _settings.LanguageMode);
                 var logical = _taskbarEdge == DockEdge.Left || _taskbarEdge == DockEdge.Right
                     ? CreateCompactLayout(
                         display,
@@ -1536,7 +1574,10 @@ namespace ChatGPTUsageFloating.UI
             }
             if (_dockEdge == DockEdge.Left || _dockEdge == DockEdge.Right)
             {
-                var display = UsageDisplayFormatter.Create(_usageState, DateTimeOffset.Now);
+                var display = UsageDisplayFormatter.Create(
+                    _usageState,
+                    DateTimeOffset.Now,
+                    _settings.LanguageMode);
                 var logical = CreateCompactLayout(
                     display,
                     false,
@@ -1550,7 +1591,10 @@ namespace ChatGPTUsageFloating.UI
             }
             if (_dockEdge == DockEdge.Top || _dockEdge == DockEdge.Bottom)
             {
-                var display = UsageDisplayFormatter.Create(_usageState, DateTimeOffset.Now);
+                var display = UsageDisplayFormatter.Create(
+                    _usageState,
+                    DateTimeOffset.Now,
+                    _settings.LanguageMode);
                 var logical = CreateCompactLayout(
                     display,
                     true,
@@ -1584,13 +1628,17 @@ namespace ChatGPTUsageFloating.UI
                     format.FormatFlags |= StringFormatFlags.NoWrap;
                     var firstLabel = graphics.MeasureString("5H", _capsuleFont, PointF.Empty, format);
                     var firstValue = graphics.MeasureString(
-                        display.FiveHour.CompactValueText,
+                        horizontal
+                            ? display.FiveHour.CompactValueText
+                            : display.FiveHour.VerticalCompactValueText,
                         _capsuleFont,
                         PointF.Empty,
                         format);
                     var secondLabel = graphics.MeasureString("7D", _capsuleFont, PointF.Empty, format);
                     var secondValue = graphics.MeasureString(
-                        display.Weekly.CompactValueText,
+                        horizontal
+                            ? display.Weekly.CompactValueText
+                            : display.Weekly.VerticalCompactValueText,
                         _capsuleFont,
                         PointF.Empty,
                         format);
@@ -1682,6 +1730,7 @@ namespace ChatGPTUsageFloating.UI
                 if (_settingsForm != null && !_settingsForm.IsDisposed)
                 {
                     _settingsForm.SettingsChanged -= OnSettingsChanged;
+                    _settingsForm.LanguageChanged -= OnLanguageChanged;
                     _settingsForm.Dispose();
                 }
                 _clockTimer.Dispose();

@@ -40,6 +40,8 @@ namespace ChatGPTUsageFloating.Platform
 
         public ThemeMode ThemeMode { get; set; }
 
+        public LanguageMode LanguageMode { get; set; }
+
         public UsageDisplayMode UsageDisplayMode { get; set; }
 
         public void Load()
@@ -50,6 +52,7 @@ namespace ChatGPTUsageFloating.Platform
             DockEdge = ChatGPTUsageFloating.Platform.DockEdge.None;
             PlanDisplayMode = ChatGPTUsageFloating.Platform.PlanDisplayMode.Auto;
             ThemeMode = ChatGPTUsageFloating.Platform.ThemeMode.Auto;
+            LanguageMode = ChatGPTUsageFloating.Platform.LanguageMode.Chinese;
             UsageDisplayMode = ChatGPTUsageFloating.Platform.UsageDisplayMode.Floating;
 
             try
@@ -101,6 +104,19 @@ namespace ChatGPTUsageFloating.Platform
                         if (Enum.TryParse(valueText, true, out parsed) && Enum.IsDefined(typeof(ThemeMode), parsed))
                             ThemeMode = parsed;
                     }
+                    else if (string.Equals(key, "Language", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (string.Equals(
+                            valueText,
+                            ChatGPTUsageFloating.Platform.LanguageMode.Chinese.ToString(),
+                            StringComparison.OrdinalIgnoreCase))
+                            LanguageMode = ChatGPTUsageFloating.Platform.LanguageMode.Chinese;
+                        else if (string.Equals(
+                            valueText,
+                            ChatGPTUsageFloating.Platform.LanguageMode.English.ToString(),
+                            StringComparison.OrdinalIgnoreCase))
+                            LanguageMode = ChatGPTUsageFloating.Platform.LanguageMode.English;
+                    }
                     else if (string.Equals(key, "DisplayMode", StringComparison.OrdinalIgnoreCase))
                     {
                         UsageDisplayMode parsed;
@@ -140,6 +156,7 @@ namespace ChatGPTUsageFloating.Platform
                 builder.AppendLine("DockEdge=" + DockEdge);
                 builder.AppendLine("PlanDisplay=" + PlanDisplayMode);
                 builder.AppendLine("Theme=" + ThemeMode);
+                builder.AppendLine("Language=" + LanguageMode);
                 builder.AppendLine("DisplayMode=" + UsageDisplayMode);
 
                 File.WriteAllText(temporary, builder.ToString(), new UTF8Encoding(false));

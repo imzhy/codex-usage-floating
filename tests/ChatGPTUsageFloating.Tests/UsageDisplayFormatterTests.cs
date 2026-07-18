@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ChatGPTUsageFloating.Data;
 using ChatGPTUsageFloating.Domain;
+using ChatGPTUsageFloating.Platform;
 using ChatGPTUsageFloating.UI;
 
 namespace ChatGPTUsageFloating.Tests
@@ -33,7 +34,7 @@ namespace ChatGPTUsageFloating.Tests
                 new LimitWindow(7, 10080, now.AddDays(3)),
                 "Weekly only");
 
-            var display = UsageDisplayFormatter.Create(snapshot, now);
+            var display = UsageDisplayFormatter.Create(snapshot, now, LanguageMode.Chinese);
 
             AssertEx.Equal("无限制", display.FiveHour.ValueText);
             AssertEx.Equal("无限制", display.FiveHour.CompactValueText);
@@ -51,7 +52,7 @@ namespace ChatGPTUsageFloating.Tests
                 null,
                 "ChatGPT");
 
-            var display = UsageDisplayFormatter.Create(snapshot, now);
+            var display = UsageDisplayFormatter.Create(snapshot, now, LanguageMode.Chinese);
 
             AssertEx.Equal("100%", display.FiveHour.ValueText);
             AssertEx.Equal("已重置 · 等待", display.FiveHour.DetailText);
@@ -73,7 +74,7 @@ namespace ChatGPTUsageFloating.Tests
                 null,
                 "ChatGPT");
 
-            var display = UsageDisplayFormatter.Create(snapshot, now);
+            var display = UsageDisplayFormatter.Create(snapshot, now, LanguageMode.Chinese);
 
             AssertEx.Equal("74.5%", display.FiveHour.ValueText);
             AssertEx.Equal("2时5分后重置", display.FiveHour.DetailText);
@@ -105,7 +106,7 @@ namespace ChatGPTUsageFloating.Tests
                 null,
                 "ChatGPT");
 
-            var display = UsageDisplayFormatter.Create(snapshot, now);
+            var display = UsageDisplayFormatter.Create(snapshot, now, LanguageMode.Chinese);
 
             AssertEx.Equal(expected, display.FiveHour.DetailText);
         }
@@ -119,7 +120,7 @@ namespace ChatGPTUsageFloating.Tests
                 new LimitWindow(2, 10080, now.AddDays(2)),
                 "ChatGPT",
                 "pro");
-            AssertEx.Equal("在线", UsageDisplayFormatter.Create(account, now).SourceText);
+            AssertEx.Equal("在线", UsageDisplayFormatter.Create(account, now, LanguageMode.Chinese).SourceText);
         }
 
         private static void PromptsWhileWaiting()
@@ -160,7 +161,7 @@ namespace ChatGPTUsageFloating.Tests
             string expectedDetail,
             string expectedCompact)
         {
-            var display = UsageDisplayFormatter.Create(state, DateTimeOffset.UtcNow);
+            var display = UsageDisplayFormatter.Create(state, DateTimeOffset.UtcNow, LanguageMode.Chinese);
             AssertEx.Equal(expectedValue, display.FiveHour.ValueText);
             AssertEx.Equal(expectedDetail, display.FiveHour.DetailText);
             AssertEx.Equal(expectedCompact, display.FiveHour.CompactValueText);

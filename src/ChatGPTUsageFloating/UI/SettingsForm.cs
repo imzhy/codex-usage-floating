@@ -17,6 +17,7 @@ namespace ChatGPTUsageFloating.UI
         private readonly Label _opacityLabel;
         private readonly Label _planLabel;
         private readonly Label _themeLabel;
+        private readonly Label _languageLabel;
         private readonly Label _noteLabel;
         private readonly Panel _panel;
         private readonly TrackBar _opacityTrackBar;
@@ -24,6 +25,7 @@ namespace ChatGPTUsageFloating.UI
         private readonly CheckBox _startupCheckBox;
         private readonly ComboBox _planComboBox;
         private readonly ComboBox _themeComboBox;
+        private readonly ComboBox _languageComboBox;
         private readonly Button _closeButton;
         private ThemePalette _palette;
         private bool _loading;
@@ -34,6 +36,7 @@ namespace ChatGPTUsageFloating.UI
                 throw new ArgumentNullException("settings");
 
             _settings = settings;
+            var text = UiText.For(_settings.LanguageMode);
             _palette = ResolvePalette();
             _titleFont = PixelFont(SettingsVisualStyle.TitleFontPixels);
             _subtitleFont = PixelFont(SettingsVisualStyle.SubtitleFontPixels);
@@ -49,11 +52,11 @@ namespace ChatGPTUsageFloating.UI
             ShowIcon = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "ChatGPT 用量设置";
+            Text = text.SettingsWindowTitle;
             TopMost = true;
 
-            _titleLabel = CreateLabel("悬浮窗设置", 18, 16, 220, 25, _titleFont, _palette.PrimaryText);
-            _subtitleLabel = CreateLabel("调整后立即生效", 20, 43, 220, 18, _subtitleFont, _palette.SecondaryText);
+            _titleLabel = CreateLabel(text.SettingsHeading, 18, 16, 300, 25, _titleFont, _palette.PrimaryText);
+            _subtitleLabel = CreateLabel(text.SettingsSubtitle, 20, 43, 300, 18, _subtitleFont, _palette.SecondaryText);
             Controls.Add(_titleLabel);
             Controls.Add(_subtitleLabel);
 
@@ -65,7 +68,7 @@ namespace ChatGPTUsageFloating.UI
             };
             Controls.Add(_panel);
 
-            _opacityLabel = CreateLabel("透明度", 14, 12, 70, 20, _fieldFont, _palette.PrimaryText);
+            _opacityLabel = CreateLabel(text.OpacityLabel, 14, 12, 70, 20, _fieldFont, _palette.PrimaryText);
             _panel.Controls.Add(_opacityLabel);
             _opacityValue = CreateLabel(string.Empty, 267, 12, 48, 20, _fieldFont, _palette.SecondaryText);
             _opacityValue.TextAlign = ContentAlignment.MiddleRight;
@@ -93,13 +96,13 @@ namespace ChatGPTUsageFloating.UI
                 Font = _fieldFont,
                 ForeColor = _palette.PrimaryText,
                 Location = new Point(14, SettingsVisualStyle.StartupControlTop),
-                Text = "开机自动启动"
+                Text = text.StartupLabel
             };
             _startupCheckBox.CheckedChanged += OnStartupChanged;
             _panel.Controls.Add(_startupCheckBox);
 
             _planLabel = CreateLabel(
-                "套餐显示",
+                text.PlanLabel,
                 14,
                 SettingsVisualStyle.PlanControlTop + 2,
                 70,
@@ -115,15 +118,11 @@ namespace ChatGPTUsageFloating.UI
                 Location = new Point(92, SettingsVisualStyle.PlanControlTop),
                 Size = new Size(222, 24)
             };
-            _planComboBox.Items.Add(new PlanChoice("自动（识别 Plus / Pro）", PlanDisplayMode.Auto));
-            _planComboBox.Items.Add(new PlanChoice("Plus", PlanDisplayMode.Plus));
-            _planComboBox.Items.Add(new PlanChoice("Pro 5x", PlanDisplayMode.Pro5x));
-            _planComboBox.Items.Add(new PlanChoice("Pro 20x", PlanDisplayMode.Pro20x));
             _planComboBox.SelectedIndexChanged += OnPlanChanged;
             _panel.Controls.Add(_planComboBox);
 
             _themeLabel = CreateLabel(
-                "主题",
+                text.ThemeLabel,
                 14,
                 SettingsVisualStyle.ThemeControlTop + 2,
                 70,
@@ -139,14 +138,31 @@ namespace ChatGPTUsageFloating.UI
                 Location = new Point(92, SettingsVisualStyle.ThemeControlTop),
                 Size = new Size(222, 24)
             };
-            _themeComboBox.Items.Add(new ThemeChoice("自动（跟随 Windows）", ThemeMode.Auto));
-            _themeComboBox.Items.Add(new ThemeChoice("深色", ThemeMode.Dark));
-            _themeComboBox.Items.Add(new ThemeChoice("浅色", ThemeMode.Light));
             _themeComboBox.SelectedIndexChanged += OnThemeChanged;
             _panel.Controls.Add(_themeComboBox);
 
+            _languageLabel = CreateLabel(
+                text.LanguageLabel,
+                14,
+                SettingsVisualStyle.LanguageControlTop + 2,
+                70,
+                23,
+                _fieldFont,
+                _palette.PrimaryText);
+            _panel.Controls.Add(_languageLabel);
+            _languageComboBox = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.Flat,
+                Font = _fieldFont,
+                Location = new Point(92, SettingsVisualStyle.LanguageControlTop),
+                Size = new Size(222, 24)
+            };
+            _languageComboBox.SelectedIndexChanged += OnLanguageChanged;
+            _panel.Controls.Add(_languageComboBox);
+
             _noteLabel = CreateLabel(
-                "ChatGPT 目前只返回 Pro，不提供 5x/20x 倍率；可在此准确覆盖。",
+                text.SettingsNote,
                 18,
                 SettingsVisualStyle.FooterNoteTop,
                 260,
@@ -162,17 +178,20 @@ namespace ChatGPTUsageFloating.UI
                 Font = _fieldFont,
                 Location = new Point(286, SettingsVisualStyle.FooterButtonTop),
                 Size = new Size(60, 26),
-                Text = "关闭"
+                Text = text.CloseButton
             };
             _closeButton.Click += delegate { Close(); };
             Controls.Add(_closeButton);
             CancelButton = _closeButton;
 
+            ApplyLanguage();
             LoadCurrentValues();
             ApplyTheme();
         }
 
         public event EventHandler SettingsChanged;
+
+        public event EventHandler LanguageChanged;
 
         public void RefreshTheme()
         {
@@ -187,30 +206,7 @@ namespace ChatGPTUsageFloating.UI
                 _opacityTrackBar.Value = _settings.OpacityPercent;
                 _opacityValue.Text = _settings.OpacityPercent + "%";
                 _startupCheckBox.Checked = StartupRegistration.IsEnabled();
-
-                for (var index = 0; index < _planComboBox.Items.Count; index++)
-                {
-                    var choice = (PlanChoice)_planComboBox.Items[index];
-                    if (choice.Mode == _settings.PlanDisplayMode)
-                    {
-                        _planComboBox.SelectedIndex = index;
-                        break;
-                    }
-                }
-                if (_planComboBox.SelectedIndex < 0)
-                    _planComboBox.SelectedIndex = 0;
-
-                for (var index = 0; index < _themeComboBox.Items.Count; index++)
-                {
-                    var choice = (ThemeChoice)_themeComboBox.Items[index];
-                    if (choice.Mode == _settings.ThemeMode)
-                    {
-                        _themeComboBox.SelectedIndex = index;
-                        break;
-                    }
-                }
-                if (_themeComboBox.SelectedIndex < 0)
-                    _themeComboBox.SelectedIndex = 0;
+                SelectCurrentChoices();
             }
             finally
             {
@@ -264,6 +260,93 @@ namespace ChatGPTUsageFloating.UI
             NotifySettingsChanged();
         }
 
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            if (_loading || _languageComboBox.SelectedItem == null)
+                return;
+
+            _settings.LanguageMode = ((LanguageChoice)_languageComboBox.SelectedItem).Mode;
+            _settings.Save();
+            ApplyLanguage();
+            NotifyLanguageChanged();
+        }
+
+        private void ApplyLanguage()
+        {
+            var wasLoading = _loading;
+            _loading = true;
+            try
+            {
+                var text = UiText.For(_settings.LanguageMode);
+                Text = text.SettingsWindowTitle;
+                _titleLabel.Text = text.SettingsHeading;
+                _subtitleLabel.Text = text.SettingsSubtitle;
+                _opacityLabel.Text = text.OpacityLabel;
+                _startupCheckBox.Text = text.StartupLabel;
+                _planLabel.Text = text.PlanLabel;
+                _themeLabel.Text = text.ThemeLabel;
+                _languageLabel.Text = text.LanguageLabel;
+                _noteLabel.Text = text.SettingsNote;
+                _closeButton.Text = text.CloseButton;
+
+                _planComboBox.Items.Clear();
+                _planComboBox.Items.Add(new PlanChoice(text.PlanAutoChoice, PlanDisplayMode.Auto));
+                _planComboBox.Items.Add(new PlanChoice("Plus", PlanDisplayMode.Plus));
+                _planComboBox.Items.Add(new PlanChoice("Pro 5x", PlanDisplayMode.Pro5x));
+                _planComboBox.Items.Add(new PlanChoice("Pro 20x", PlanDisplayMode.Pro20x));
+
+                _themeComboBox.Items.Clear();
+                _themeComboBox.Items.Add(new ThemeChoice(text.ThemeAutoChoice, ThemeMode.Auto));
+                _themeComboBox.Items.Add(new ThemeChoice(text.ThemeDarkChoice, ThemeMode.Dark));
+                _themeComboBox.Items.Add(new ThemeChoice(text.ThemeLightChoice, ThemeMode.Light));
+
+                _languageComboBox.Items.Clear();
+                _languageComboBox.Items.Add(new LanguageChoice(text.ChineseChoice, LanguageMode.Chinese));
+                _languageComboBox.Items.Add(new LanguageChoice(text.EnglishChoice, LanguageMode.English));
+                SelectCurrentChoices();
+            }
+            finally
+            {
+                _loading = wasLoading;
+            }
+        }
+
+        private void SelectCurrentChoices()
+        {
+            for (var index = 0; index < _planComboBox.Items.Count; index++)
+            {
+                if (((PlanChoice)_planComboBox.Items[index]).Mode == _settings.PlanDisplayMode)
+                {
+                    _planComboBox.SelectedIndex = index;
+                    break;
+                }
+            }
+            if (_planComboBox.SelectedIndex < 0 && _planComboBox.Items.Count > 0)
+                _planComboBox.SelectedIndex = 0;
+
+            for (var index = 0; index < _themeComboBox.Items.Count; index++)
+            {
+                if (((ThemeChoice)_themeComboBox.Items[index]).Mode == _settings.ThemeMode)
+                {
+                    _themeComboBox.SelectedIndex = index;
+                    break;
+                }
+            }
+            if (_themeComboBox.SelectedIndex < 0 && _themeComboBox.Items.Count > 0)
+                _themeComboBox.SelectedIndex = 0;
+
+            for (var index = 0; index < _languageComboBox.Items.Count; index++)
+            {
+                if (((LanguageChoice)_languageComboBox.Items[index]).Mode == _settings.LanguageMode)
+                {
+                    _languageComboBox.SelectedIndex = index;
+                    break;
+                }
+            }
+            if (_languageComboBox.SelectedIndex < 0 && _languageComboBox.Items.Count > 0)
+                _languageComboBox.SelectedIndex = 0;
+        }
+
         private void ApplyTheme()
         {
             _palette = ResolvePalette();
@@ -284,6 +367,8 @@ namespace ChatGPTUsageFloating.UI
             _planLabel.ForeColor = ThemePalette.CompositeText(_palette.PrimaryText, _palette.Panel);
             _themeLabel.BackColor = _palette.Panel;
             _themeLabel.ForeColor = ThemePalette.CompositeText(_palette.PrimaryText, _palette.Panel);
+            _languageLabel.BackColor = _palette.Panel;
+            _languageLabel.ForeColor = ThemePalette.CompositeText(_palette.PrimaryText, _palette.Panel);
             _startupCheckBox.BackColor = _palette.Panel;
             _startupCheckBox.ForeColor = ThemePalette.CompositeText(_palette.PrimaryText, _palette.Panel);
             _startupCheckBox.FlatAppearance.BorderColor = _palette.Divider;
@@ -292,6 +377,7 @@ namespace ChatGPTUsageFloating.UI
 
             ApplyComboTheme(_planComboBox);
             ApplyComboTheme(_themeComboBox);
+            ApplyComboTheme(_languageComboBox);
             _closeButton.UseVisualStyleBackColor = false;
             _closeButton.BackColor = _palette.InputBackground;
             _closeButton.ForeColor = ThemePalette.CompositeText(_palette.PrimaryText, _palette.InputBackground);
@@ -322,6 +408,13 @@ namespace ChatGPTUsageFloating.UI
         private void NotifySettingsChanged()
         {
             var handler = SettingsChanged;
+            if (handler != null)
+                handler(this, EventArgs.Empty);
+        }
+
+        private void NotifyLanguageChanged()
+        {
+            var handler = LanguageChanged;
             if (handler != null)
                 handler(this, EventArgs.Empty);
         }
@@ -396,6 +489,24 @@ namespace ChatGPTUsageFloating.UI
             public string Text { get; private set; }
 
             public ThemeMode Mode { get; private set; }
+
+            public override string ToString()
+            {
+                return Text;
+            }
+        }
+
+        private sealed class LanguageChoice
+        {
+            public LanguageChoice(string text, LanguageMode mode)
+            {
+                Text = text;
+                Mode = mode;
+            }
+
+            public string Text { get; private set; }
+
+            public LanguageMode Mode { get; private set; }
 
             public override string ToString()
             {

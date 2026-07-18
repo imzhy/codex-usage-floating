@@ -69,6 +69,7 @@ namespace ChatGPTUsageFloating.Tests
             AppSettingsTests.Register(tests);
             ThemeResolverTests.Register(tests);
             ThemePaletteTests.Register(tests);
+            LocalizationTests.Register(tests);
             TrayMenuFactoryTests.Register(tests);
             UsageColorScaleTests.Register(tests);
             PlanBadgeFormatterTests.Register(tests);

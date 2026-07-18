@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChatGPTUsageFloating.Data;
+using ChatGPTUsageFloating.UI;
 
 namespace ChatGPTUsageFloating.Tests
 {
@@ -22,6 +23,9 @@ namespace ChatGPTUsageFloating.Tests
             tests.Add(new TestCase(
                 "production excludes legacy compatibility layers",
                 ProductionExcludesLegacyCompatibilityLayers));
+            tests.Add(new TestCase(
+                "usage formatter requires an explicit language",
+                UsageFormatterRequiresExplicitLanguage));
         }
 
         private static void TestsExecuteProductionAssembly()
@@ -65,6 +69,20 @@ namespace ChatGPTUsageFloating.Tests
             AssertEx.Null(typeof(ChatGPTUsageFloating.Platform.StartupRegistration).GetMethod(
                 "MigrateLegacyRegistration",
                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static));
+        }
+
+        private static void UsageFormatterRequiresExplicitLanguage()
+        {
+            foreach (var method in typeof(UsageDisplayFormatter).GetMethods(
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.Static))
+            {
+                if (method.Name == "Create" && method.GetParameters().Length == 2)
+                {
+                    throw new System.InvalidOperationException(
+                        "UsageDisplayFormatter.Create must require LanguageMode explicitly.");
+                }
+            }
         }
     }
 }

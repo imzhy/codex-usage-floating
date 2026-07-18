@@ -94,19 +94,23 @@ namespace ChatGPTUsageFloating.Tests
 
         private static void SettingsLayoutIncreasesVerticalSpacing()
         {
-            AssertEx.Equal(new Size(360, 292), SettingsVisualStyle.ClientSize);
-            AssertEx.Equal(new Size(332, 172), SettingsVisualStyle.PanelSize);
+            AssertEx.Equal(new Size(360, 333), SettingsVisualStyle.ClientSize);
+            AssertEx.Equal(new Size(332, 213), SettingsVisualStyle.PanelSize);
             AssertEx.Equal(9, SettingsVisualStyle.OpacityControlTop);
             AssertEx.Equal(53, SettingsVisualStyle.StartupControlTop);
             AssertEx.Equal(92, SettingsVisualStyle.PlanControlTop);
             AssertEx.Equal(133, SettingsVisualStyle.ThemeControlTop);
-            AssertEx.Equal(250, SettingsVisualStyle.FooterNoteTop);
-            AssertEx.Equal(253, SettingsVisualStyle.FooterButtonTop);
+            AssertEx.Equal(174, SettingsVisualStyle.LanguageControlTop);
+            AssertEx.Equal(291, SettingsVisualStyle.FooterNoteTop);
+            AssertEx.Equal(294, SettingsVisualStyle.FooterButtonTop);
             AssertEx.True(
                 SettingsVisualStyle.PlanControlTop - SettingsVisualStyle.StartupControlTop >= 39,
                 "Settings rows should have a visibly larger vertical gap.");
             AssertEx.True(
                 SettingsVisualStyle.ThemeControlTop - SettingsVisualStyle.PlanControlTop >= 39,
+                "Settings rows should have a visibly larger vertical gap.");
+            AssertEx.True(
+                SettingsVisualStyle.LanguageControlTop - SettingsVisualStyle.ThemeControlTop >= 39,
                 "Settings rows should have a visibly larger vertical gap.");
         }
 

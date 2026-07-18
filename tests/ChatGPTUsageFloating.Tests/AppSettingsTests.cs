@@ -14,6 +14,8 @@ namespace ChatGPTUsageFloating.Tests
             tests.Add(new TestCase("settings ignore malformed values and restore safe defaults", IgnoresMalformedValues));
             tests.Add(new TestCase("settings default theme to auto when theme is missing", DefaultsThemeToAutoWhenMissing));
             tests.Add(new TestCase("settings default display mode to floating when missing", DefaultsDisplayModeToFloatingWhenMissing));
+            tests.Add(new TestCase("settings default language to Chinese when language is missing", DefaultsLanguageToChineseWhenMissing));
+            tests.Add(new TestCase("settings reject numeric language values", RejectsNumericLanguageValues));
             tests.Add(new TestCase("settings use the ChatGPT application data directory", UsesChatGptApplicationDataDirectory));
             tests.Add(new TestCase("settings ignore legacy application data", IgnoresLegacyApplicationData));
         }
@@ -30,6 +32,7 @@ namespace ChatGPTUsageFloating.Tests
                     DockEdge = DockEdge.Left,
                     PlanDisplayMode = PlanDisplayMode.Pro20x,
                     ThemeMode = ThemeMode.Light,
+                    LanguageMode = LanguageMode.English,
                     UsageDisplayMode = UsageDisplayMode.Taskbar
                 };
                 written.Save();
@@ -42,6 +45,7 @@ namespace ChatGPTUsageFloating.Tests
                 AssertEx.Equal(DockEdge.Left, read.DockEdge);
                 AssertEx.Equal(PlanDisplayMode.Pro20x, read.PlanDisplayMode);
                 AssertEx.Equal(ThemeMode.Light, read.ThemeMode);
+                AssertEx.Equal(LanguageMode.English, read.LanguageMode);
                 AssertEx.Equal(UsageDisplayMode.Taskbar, read.UsageDisplayMode);
             });
         }
@@ -50,7 +54,7 @@ namespace ChatGPTUsageFloating.Tests
         {
             WithTempFile(path =>
             {
-                File.WriteAllText(path, "X=abc\nY=22\nOpacity=999\nDockEdge=Diagonal\nPlanDisplay=Unlimited\nTheme=Neon\nDisplayMode=Overlay\nUnknown=7");
+                File.WriteAllText(path, "X=abc\nY=22\nOpacity=999\nDockEdge=Diagonal\nPlanDisplay=Unlimited\nTheme=Neon\nLanguage=Klingon\nDisplayMode=Overlay\nUnknown=7");
                 var settings = new AppSettings(path);
                 settings.Load();
                 AssertEx.Null(settings.WindowX);
@@ -59,6 +63,7 @@ namespace ChatGPTUsageFloating.Tests
                 AssertEx.Equal(DockEdge.None, settings.DockEdge);
                 AssertEx.Equal(PlanDisplayMode.Auto, settings.PlanDisplayMode);
                 AssertEx.Equal(ThemeMode.Auto, settings.ThemeMode);
+                AssertEx.Equal(LanguageMode.Chinese, settings.LanguageMode);
                 AssertEx.Equal(UsageDisplayMode.Floating, settings.UsageDisplayMode);
 
                 settings.OpacityPercent = 1;
@@ -97,6 +102,35 @@ namespace ChatGPTUsageFloating.Tests
                 settings.Load();
 
                 AssertEx.Equal(UsageDisplayMode.Floating, settings.UsageDisplayMode);
+            });
+        }
+
+        private static void DefaultsLanguageToChineseWhenMissing()
+        {
+            WithTempFile(path =>
+            {
+                File.WriteAllText(path, "Opacity=80");
+                var settings = new AppSettings(path)
+                {
+                    LanguageMode = LanguageMode.English
+                };
+
+                settings.Load();
+
+                AssertEx.Equal(LanguageMode.Chinese, settings.LanguageMode);
+            });
+        }
+
+        private static void RejectsNumericLanguageValues()
+        {
+            WithTempFile(path =>
+            {
+                File.WriteAllText(path, "Language=1");
+                var settings = new AppSettings(path);
+
+                settings.Load();
+
+                AssertEx.Equal(LanguageMode.Chinese, settings.LanguageMode);
             });
         }
 

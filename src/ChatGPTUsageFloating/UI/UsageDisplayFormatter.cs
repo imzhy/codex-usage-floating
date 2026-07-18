@@ -2,16 +2,24 @@ using System;
 using System.Globalization;
 using ChatGPTUsageFloating.Data;
 using ChatGPTUsageFloating.Domain;
+using ChatGPTUsageFloating.Platform;
 
 namespace ChatGPTUsageFloating.UI
 {
     public sealed class WindowDisplay
     {
-        public WindowDisplay(string valueText, string detailText, double? remainingPercent)
+        public WindowDisplay(
+            string valueText,
+            string detailText,
+            double? remainingPercent,
+            string compactValueText = null,
+            string verticalCompactValueText = null)
         {
             ValueText = valueText;
             DetailText = detailText;
             RemainingPercent = remainingPercent;
+            CompactValueText = compactValueText ?? valueText;
+            VerticalCompactValueText = verticalCompactValueText ?? CompactValueText;
         }
 
         public string ValueText { get; private set; }
@@ -20,27 +28,9 @@ namespace ChatGPTUsageFloating.UI
 
         public double? RemainingPercent { get; private set; }
 
-        public string CompactValueText
-        {
-            get
-            {
-                if (RemainingPercent.HasValue)
-                    return ValueText;
-                if (string.Equals(ValueText, "不可用", StringComparison.Ordinal))
-                    return "N/A";
-                if (string.Equals(ValueText, "等待数据", StringComparison.Ordinal))
-                    return "…";
-                if (string.Equals(ValueText, "未登录", StringComparison.Ordinal))
-                    return "登录";
-                if (string.Equals(ValueText, "网络失败", StringComparison.Ordinal))
-                    return "网络";
-                if (string.Equals(ValueText, "无法获取", StringComparison.Ordinal))
-                    return "失败";
-                if (string.Equals(ValueText, "无限制", StringComparison.Ordinal))
-                    return ValueText;
-                return "—";
-            }
-        }
+        public string CompactValueText { get; private set; }
+
+        public string VerticalCompactValueText { get; private set; }
     }
 
     public sealed class UsageDisplayState
@@ -61,60 +51,114 @@ namespace ChatGPTUsageFloating.UI
 
     public static class UsageDisplayFormatter
     {
-        public static UsageDisplayState Create(UsageSnapshot snapshot, DateTimeOffset now)
+        public static UsageDisplayState Create(
+            UsageSnapshot snapshot,
+            DateTimeOffset now,
+            LanguageMode languageMode)
         {
             return Create(
                 snapshot == null ? UsageReadResult.Waiting : UsageReadResult.Success(snapshot),
-                now);
+                now,
+                languageMode);
         }
 
-        public static UsageDisplayState Create(UsageReadResult state, DateTimeOffset now)
+        public static UsageDisplayState Create(
+            UsageReadResult state,
+            DateTimeOffset now,
+            LanguageMode languageMode)
         {
+            var text = UiText.For(languageMode);
             if (state == null || state.Status == UsageReadStatus.Waiting)
-                return FailureDisplay("等待数据", "正在连接 ChatGPT", "等待连接");
+            {
+                return FailureDisplay(
+                    text.WaitingValue,
+                    text.WaitingDetail,
+                    text.WaitingSource,
+                    "…",
+                    "…");
+            }
             if (state.Status == UsageReadStatus.NotSignedIn)
-                return FailureDisplay("未登录", "请登录 ChatGPT", "未登录");
+            {
+                return FailureDisplay(
+                    text.NotSignedInValue,
+                    text.NotSignedInDetail,
+                    text.NotSignedInValue,
+                    text.NotSignedInCompact,
+                    text.NotSignedInVerticalCompact);
+            }
             if (state.Status == UsageReadStatus.NetworkError)
-                return FailureDisplay("网络失败", "请检查网络", "网络失败");
+            {
+                return FailureDisplay(
+                    text.NetworkErrorValue,
+                    text.NetworkErrorDetail,
+                    text.NetworkErrorValue,
+                    text.NetworkErrorCompact,
+                    text.NetworkErrorVerticalCompact);
+            }
             if (state.Status != UsageReadStatus.Success || state.Snapshot == null)
-                return FailureDisplay("无法获取", "ChatGPT 用量不可用", "无法获取");
+            {
+                return FailureDisplay(
+                    text.UnavailableValue,
+                    text.UnavailableDetail,
+                    text.UnavailableValue,
+                    text.UnavailableCompact,
+                    text.UnavailableVerticalCompact);
+            }
 
             var snapshot = state.Snapshot;
 
             return new UsageDisplayState(
-                FormatWindow(snapshot.FiveHour, now, true),
-                FormatWindow(snapshot.Weekly, now, false),
-                "在线");
+                FormatWindow(snapshot.FiveHour, now, true, text),
+                FormatWindow(snapshot.Weekly, now, false, text),
+                text.OnlineSource);
         }
 
         private static UsageDisplayState FailureDisplay(
             string valueText,
             string detailText,
-            string sourceText)
+            string sourceText,
+            string compactValueText,
+            string verticalCompactValueText)
         {
-            var display = new WindowDisplay(valueText, detailText, null);
+            var display = new WindowDisplay(
+                valueText,
+                detailText,
+                null,
+                compactValueText,
+                verticalCompactValueText);
             return new UsageDisplayState(display, display, sourceText);
         }
 
         private static WindowDisplay FormatWindow(
             LimitWindow window,
             DateTimeOffset now,
-            bool unavailableWhenMissing)
+            bool unavailableWhenMissing,
+            UiText text)
         {
             if (window == null)
             {
                 return unavailableWhenMissing
-                    ? new WindowDisplay("无限制", "-", null)
-                    : new WindowDisplay("暂无数据", "等待周额度", null);
+                    ? new WindowDisplay(
+                        text.UnlimitedValue,
+                        "-",
+                        null,
+                        text.UnlimitedValue,
+                        "∞")
+                    : new WindowDisplay(
+                        text.WeeklyNoDataValue,
+                        text.WeeklyWaitingDetail,
+                        null,
+                        "—",
+                        "—");
             }
 
             var remaining = window.RemainingPercent(now);
             if (window.IsResetDue(now))
-                return new WindowDisplay("100%", "已重置 · 等待", remaining);
+                return new WindowDisplay("100%", text.ResetWaitingDetail, remaining);
 
             return new WindowDisplay(
                 FormatPercent(remaining),
-                FormatResetCountdown(window.ResetsAt - now),
+                FormatResetCountdown(window.ResetsAt - now, text),
                 remaining);
         }
 
@@ -125,23 +169,23 @@ namespace ChatGPTUsageFloating.UI
             return value.ToString(format, CultureInfo.InvariantCulture) + "%";
         }
 
-        private static string FormatResetCountdown(TimeSpan remaining)
+        private static string FormatResetCountdown(TimeSpan remaining, UiText text)
         {
             var totalMinutes = Math.Max(0, (int)Math.Ceiling(remaining.TotalMinutes));
             if (totalMinutes <= 0)
-                return "即将重置";
+                return text.ResetSoonDetail;
 
             if (remaining.TotalHours >= 24)
             {
                 var totalHours = Math.Max(0, (int)Math.Floor(remaining.TotalHours));
                 var days = totalHours / 24;
                 var hours = totalHours % 24;
-                return string.Format(CultureInfo.InvariantCulture, "{0}天{1}时后重置", days, hours);
+                return text.FormatDaysHoursCountdown(days, hours);
             }
 
             var countdownHours = totalMinutes / 60;
             var minutes = totalMinutes % 60;
-            return string.Format(CultureInfo.InvariantCulture, "{0}时{1}分后重置", countdownHours, minutes);
+            return text.FormatHoursMinutesCountdown(countdownHours, minutes);
         }
     }
 }

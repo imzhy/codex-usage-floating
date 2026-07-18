@@ -32,6 +32,7 @@ namespace ChatGPTUsageFloating.Tests
                 delegate { taskbarCalls++; },
                 delegate { visibilityCalls++; },
                 delegate { exitCalls++; },
+                LanguageMode.Chinese,
                 out items))
             {
                 AssertEx.Equal(5, menu.Items.Count);
@@ -57,10 +58,18 @@ namespace ChatGPTUsageFloating.Tests
                 items.VisibilityItem.PerformClick();
                 ((ToolStripMenuItem)menu.Items[4]).PerformClick();
 
-                TrayMenuFactory.UpdateDisplayMode(items, UsageDisplayMode.Taskbar);
+                TrayMenuFactory.UpdateState(
+                    items,
+                    UsageDisplayMode.Taskbar,
+                    true,
+                    LanguageMode.Chinese);
                 AssertEx.Equal("悬浮窗", items.FloatingModeItem.Text);
                 AssertEx.Equal("✓ 任务栏", items.TaskbarModeItem.Text);
-                TrayMenuFactory.UpdateDisplayMode(items, UsageDisplayMode.Floating);
+                TrayMenuFactory.UpdateState(
+                    items,
+                    UsageDisplayMode.Floating,
+                    true,
+                    LanguageMode.Chinese);
                 AssertEx.Equal("✓ 悬浮窗", items.FloatingModeItem.Text);
                 AssertEx.Equal("任务栏", items.TaskbarModeItem.Text);
             }
@@ -81,6 +90,7 @@ namespace ChatGPTUsageFloating.Tests
                 delegate { },
                 delegate { },
                 delegate { },
+                LanguageMode.Chinese,
                 out items))
             {
                 var palette = ThemePalette.For(ResolvedTheme.Dark);
