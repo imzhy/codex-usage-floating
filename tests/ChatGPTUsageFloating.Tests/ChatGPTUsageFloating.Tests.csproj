@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ChatGPTUsageFloating.Tests</AssemblyName>
+    <ApplicationIcon>..\..\src\ChatGPTUsageFloating\assets\AppIconStatic.ico</ApplicationIcon>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\src\ChatGPTUsageFloating\assets\AppIconStatic.ico"
+          Link="TestAssets\AppIconStatic.ico"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChatGPTUsageFloating\ChatGPTUsageFloating.csproj" />
+  </ItemGroup>
+</Project>

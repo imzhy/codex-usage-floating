@@ -1,0 +1,33 @@
+# Build output
+bin/
+obj/
+dist/
+
+# IDE user state
+.vs/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Test and coverage output
+TestResults/
+coverage/
+coverage.*
+
+# Local visual and agent artifacts
+artifacts/
+.agents/
+.ai/
+
+# Local design and asset-generation sources
+docs/
+tools/
+
+# Logs and temporary caches
+*.log
+*.tmp
+*.cache
+.runtime-*
+__pycache__/
+*.pyc
