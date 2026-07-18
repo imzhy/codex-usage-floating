@@ -43,7 +43,7 @@ namespace ChatGPTUsageFloating.UI
         public const float HorizontalOuterPadding = 10f;
         public const float CapsuleHorizontalPadding = 10f;
         public const float VerticalOuterPadding = 3f;
-        public const float LabelValueGap = 2f;
+        public const float LabelValueGap = 8f;
         public const float DividerGap = 4f;
         public const float DividerThickness = 1f;
         public const float VerticalMetricPadding = 3f;

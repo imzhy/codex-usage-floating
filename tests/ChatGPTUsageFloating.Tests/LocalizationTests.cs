@@ -39,7 +39,8 @@ namespace ChatGPTUsageFloating.Tests
             AssertEx.Equal("ChatGPT Usage Settings", text.SettingsWindowTitle);
             AssertEx.Equal("Floating Widget Settings", text.SettingsHeading);
             AssertEx.Equal("Language", text.LanguageLabel);
-            AssertEx.Equal("Unlimited", text.UnlimitedValue);
+            AssertEx.Equal("∞", text.UnlimitedValue);
+            AssertEx.Equal("∞", UiText.For(LanguageMode.Chinese).UnlimitedValue);
             AssertEx.Equal("Exit", text.ExitMenu);
             AssertEx.Equal(
                 "ChatGPT reports Pro only; choose 5x or 20x.",
@@ -175,7 +176,9 @@ namespace ChatGPTUsageFloating.Tests
             AssertVerticalCompactFits(network);
             AssertVerticalCompactFits(signIn);
             AssertVerticalCompactFits(unavailable);
-            AssertEx.Equal("Unlimited", unlimited.CompactValueText);
+            AssertEx.Equal("∞", unlimited.ValueText);
+            AssertEx.Equal("∞", unlimited.CompactValueText);
+            AssertEx.Equal("∞", unlimited.VerticalCompactValueText);
         }
 
         private static void AssertVerticalCompactFits(WindowDisplay display)

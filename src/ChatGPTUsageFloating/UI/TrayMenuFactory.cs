@@ -4,6 +4,17 @@ using ChatGPTUsageFloating.Platform;
 
 namespace ChatGPTUsageFloating.UI
 {
+    internal sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
+    {
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            if (e.Item != null)
+                e.ArrowColor = e.Item.ForeColor;
+
+            base.OnRenderArrow(e);
+        }
+    }
+
     public sealed class TrayMenuItems
     {
         internal TrayMenuItems(
@@ -70,7 +81,8 @@ namespace ChatGPTUsageFloating.UI
             var menu = new ContextMenuStrip
             {
                 ShowImageMargin = false,
-                ShowCheckMargin = false
+                ShowCheckMargin = false,
+                Renderer = new TrayMenuRenderer()
             };
             menu.Items.Add(settingsItem);
             menu.Items.Add(displayModeItem);

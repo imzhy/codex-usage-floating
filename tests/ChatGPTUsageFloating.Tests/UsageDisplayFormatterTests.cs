@@ -36,8 +36,9 @@ namespace ChatGPTUsageFloating.Tests
 
             var display = UsageDisplayFormatter.Create(snapshot, now, LanguageMode.Chinese);
 
-            AssertEx.Equal("无限制", display.FiveHour.ValueText);
-            AssertEx.Equal("无限制", display.FiveHour.CompactValueText);
+            AssertEx.Equal("∞", display.FiveHour.ValueText);
+            AssertEx.Equal("∞", display.FiveHour.CompactValueText);
+            AssertEx.Equal("∞", display.FiveHour.VerticalCompactValueText);
             AssertEx.Equal("-", display.FiveHour.DetailText);
             AssertEx.Null(display.FiveHour.RemainingPercent);
             AssertEx.Equal("93%", display.Weekly.ValueText);

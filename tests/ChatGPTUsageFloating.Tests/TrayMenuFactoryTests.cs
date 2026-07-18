@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
 using ChatGPTUsageFloating.Platform;
 using ChatGPTUsageFloating.UI;
@@ -15,6 +16,9 @@ namespace ChatGPTUsageFloating.Tests
             tests.Add(new TestCase(
                 "tray menu applies the active card theme",
                 AppliesActiveCardTheme));
+            tests.Add(new TestCase(
+                "tray submenu arrow follows the active text color",
+                SubmenuArrowFollowsTextColor));
         }
 
         private static void OmitsRefreshAndUnusedMargins()
@@ -110,6 +114,35 @@ namespace ChatGPTUsageFloating.Tests
                 AssertEx.Equal(expectedText.ToArgb(), items.FloatingModeItem.ForeColor.ToArgb());
                 AssertEx.Equal(palette.Panel.ToArgb(), items.TaskbarModeItem.BackColor.ToArgb());
                 AssertEx.Equal(expectedText.ToArgb(), items.TaskbarModeItem.ForeColor.ToArgb());
+            }
+        }
+
+        private static void SubmenuArrowFollowsTextColor()
+        {
+            TrayMenuItems items;
+            using (var menu = TrayMenuFactory.Create(
+                delegate { },
+                delegate { },
+                delegate { },
+                delegate { },
+                delegate { },
+                LanguageMode.Chinese,
+                out items))
+            using (var bitmap = new Bitmap(20, 20))
+            using (var graphics = Graphics.FromImage(bitmap))
+            {
+                var palette = ThemePalette.For(ResolvedTheme.Dark);
+                TrayMenuFactory.ApplyTheme(menu, palette);
+                var arrow = new ToolStripArrowRenderEventArgs(
+                    graphics,
+                    items.DisplayPositionItem,
+                    new Rectangle(2, 2, 12, 12),
+                    Color.Black,
+                    ArrowDirection.Right);
+
+                menu.Renderer.DrawArrow(arrow);
+
+                AssertEx.Equal(items.DisplayPositionItem.ForeColor.ToArgb(), arrow.ArrowColor.ToArgb());
             }
         }
     }

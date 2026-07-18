@@ -70,7 +70,7 @@ namespace ChatGPTUsageFloating.UI
         public string UnavailableCompact { get { return Pick("失败", "Failed"); } }
         public string UnavailableVerticalCompact { get { return Pick("失败", "Fail"); } }
         public string OnlineSource { get { return Pick("在线", "Online"); } }
-        public string UnlimitedValue { get { return Pick("无限制", "Unlimited"); } }
+        public string UnlimitedValue { get { return "∞"; } }
         public string WeeklyNoDataValue { get { return Pick("暂无数据", "No data"); } }
         public string WeeklyWaitingDetail { get { return Pick("等待周额度", "Awaiting 7D limit"); } }
         public string ResetWaitingDetail { get { return Pick("已重置 · 等待", "Reset · waiting"); } }

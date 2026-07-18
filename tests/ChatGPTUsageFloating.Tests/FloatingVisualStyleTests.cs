@@ -39,7 +39,12 @@ namespace ChatGPTUsageFloating.Tests
         {
             AssertEx.NearlyEqual(13d, FloatingVisualStyle.TitleFontPixels);
             AssertEx.NearlyEqual(10d, FloatingVisualStyle.BadgeFontPixels);
-            AssertEx.NearlyEqual(10.5d, FloatingVisualStyle.LabelFontPixels);
+            AssertEx.NearlyEqual(12d, FloatingVisualStyle.LabelFontPixels);
+            AssertEx.NearlyEqual(15d, FloatingVisualStyle.ValueFontPixels);
+            AssertEx.True(FloatingVisualStyle.ValueFontPixels > FloatingVisualStyle.LabelFontPixels);
+            AssertEx.True(
+                FloatingVisualStyle.ValueFontPixels - FloatingVisualStyle.LabelFontPixels <= 3f,
+                "The percentage should be only slightly larger than the period label.");
             AssertEx.NearlyEqual(10d, FloatingVisualStyle.DetailFontPixels);
             AssertEx.NearlyEqual(10.5d, FloatingVisualStyle.CapsuleFontPixels);
         }
@@ -68,7 +73,7 @@ namespace ChatGPTUsageFloating.Tests
 
         private static void UsesSmallerStatusFont()
         {
-            AssertEx.NearlyEqual(20d, FloatingVisualStyle.ValueFontPixels);
+            AssertEx.NearlyEqual(15d, FloatingVisualStyle.ValueFontPixels);
             AssertEx.NearlyEqual(14d, FloatingVisualStyle.StatusFontPixels);
             AssertEx.True(FloatingVisualStyle.StatusFontPixels < FloatingVisualStyle.ValueFontPixels);
             AssertEx.Equal(FontStyle.Regular, FloatingVisualStyle.StatusFontStyle);

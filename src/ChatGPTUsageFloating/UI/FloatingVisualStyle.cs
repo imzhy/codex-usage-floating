@@ -22,8 +22,8 @@ namespace ChatGPTUsageFloating.UI
 
         public const float TitleFontPixels = 13f;
         public const float BadgeFontPixels = 10f;
-        public const float LabelFontPixels = 10.5f;
-        public const float ValueFontPixels = 20f;
+        public const float LabelFontPixels = 12f;
+        public const float ValueFontPixels = 15f;
         public const float StatusFontPixels = 14f;
         public const FontStyle StatusFontStyle = FontStyle.Regular;
         public const float DetailFontPixels = 10f;

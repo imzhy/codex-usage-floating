@@ -64,7 +64,7 @@ namespace ChatGPTUsageFloating.Tests
                 28);
 
             AssertEx.Equal(10f, CompactWidgetLayout.HorizontalOuterPadding);
-            AssertEx.Equal(2f, CompactWidgetLayout.LabelValueGap);
+            AssertEx.Equal(8f, CompactWidgetLayout.LabelValueGap);
             AssertEx.Equal(4f, CompactWidgetLayout.DividerGap);
             AssertEx.NearlyEqual(
                 CompactWidgetLayout.LabelValueGap,
