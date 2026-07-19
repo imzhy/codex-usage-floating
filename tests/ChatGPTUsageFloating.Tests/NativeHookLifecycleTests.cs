@@ -11,6 +11,7 @@ namespace ChatGPTUsageFloating.Tests
         {
             tests.Add(new TestCase("taskbar hooks register atomically and retry", TaskbarHooksRegisterAtomicallyAndRetry));
             tests.Add(new TestCase("taskbar hooks retain failed unhook for retry", TaskbarHooksRetainFailedUnhookForRetry));
+            tests.Add(new TestCase("taskbar location changes request an immediate refresh", TaskbarLocationChangeRequestsRefresh));
             tests.Add(new TestCase("taskbar callback is inert after disposal", TaskbarCallbackIsInertAfterDisposal));
             tests.Add(new TestCase("menu mouse hook supports idempotent reopen", MenuMouseHookSupportsIdempotentReopen));
             tests.Add(new TestCase("menu mouse hook retains failed unhook for retry", MenuMouseHookRetainsFailedUnhookForRetry));
@@ -20,26 +21,38 @@ namespace ChatGPTUsageFloating.Tests
         {
             var backend = new FakeTaskbarHookBackend();
             backend.SetResults.Enqueue(new IntPtr(11));
+            backend.SetResults.Enqueue(new IntPtr(12));
+            backend.SetResults.Enqueue(new IntPtr(13));
             backend.SetResults.Enqueue(IntPtr.Zero);
-            var watcher = new TaskbarOverlayWatcher(delegate { }, backend);
+            var watcher = new TaskbarOverlayWatcher(
+                delegate { },
+                backend,
+                delegate { return true; });
 
             watcher.Start();
 
             AssertEx.False(watcher.IsRunning);
             AssertEx.False(watcher.HasAnyHook);
-            AssertEx.Equal(1, backend.Unhooked.Count);
+            AssertEx.Equal(3, backend.Unhooked.Count);
             backend.SetResults.Enqueue(new IntPtr(21));
             backend.SetResults.Enqueue(new IntPtr(22));
             backend.SetResults.Enqueue(new IntPtr(23));
+            backend.SetResults.Enqueue(new IntPtr(24));
             watcher.Start();
             AssertEx.True(watcher.IsRunning);
+            AssertEx.Equal(
+                TaskbarOverlayPolicy.EventObjectLocationChange,
+                backend.EventTypes[backend.EventTypes.Count - 1]);
             watcher.Dispose();
         }
 
         private static void TaskbarHooksRetainFailedUnhookForRetry()
         {
             var backend = FakeTaskbarHookBackend.Succeeding();
-            var watcher = new TaskbarOverlayWatcher(delegate { }, backend);
+            var watcher = new TaskbarOverlayWatcher(
+                delegate { },
+                backend,
+                delegate { return true; });
             watcher.Start();
             backend.UnhookResults.Enqueue(false);
             backend.UnhookResults.Enqueue(true);
@@ -55,18 +68,53 @@ namespace ChatGPTUsageFloating.Tests
             watcher.Dispose();
         }
 
+        private static void TaskbarLocationChangeRequestsRefresh()
+        {
+            var refreshCount = 0;
+            var taskbarTarget = false;
+            var backend = FakeTaskbarHookBackend.Succeeding();
+            var watcher = new TaskbarOverlayWatcher(
+                delegate { refreshCount++; },
+                backend,
+                delegate { return taskbarTarget; });
+            watcher.Start();
+
+            backend.Raise(
+                TaskbarOverlayPolicy.EventObjectLocationChange,
+                new IntPtr(55),
+                TaskbarOverlayPolicy.ObjectIdWindow,
+                TaskbarOverlayPolicy.ChildIdSelf);
+            AssertEx.Equal(0, refreshCount);
+
+            taskbarTarget = true;
+            backend.Raise(
+                TaskbarOverlayPolicy.EventObjectLocationChange,
+                new IntPtr(55),
+                TaskbarOverlayPolicy.ObjectIdWindow,
+                TaskbarOverlayPolicy.ChildIdSelf);
+            AssertEx.Equal(1, refreshCount);
+            watcher.Dispose();
+        }
+
         private static void TaskbarCallbackIsInertAfterDisposal()
         {
             var callbackCount = 0;
             var backend = FakeTaskbarHookBackend.Succeeding();
-            var watcher = new TaskbarOverlayWatcher(delegate { callbackCount++; }, backend);
+            var watcher = new TaskbarOverlayWatcher(
+                delegate { callbackCount++; },
+                backend,
+                delegate { return true; });
             watcher.Start();
             backend.UnhookResults.Enqueue(false);
             backend.UnhookResults.Enqueue(true);
             backend.UnhookResults.Enqueue(true);
             watcher.Dispose();
 
-            backend.Raise(TaskbarOverlayPolicy.EventSystemForeground, 0, 0);
+            backend.Raise(
+                TaskbarOverlayPolicy.EventSystemForeground,
+                IntPtr.Zero,
+                0,
+                0);
 
             AssertEx.Equal(0, callbackCount);
             backend.UnhookResults.Enqueue(true);
@@ -119,6 +167,7 @@ namespace ChatGPTUsageFloating.Tests
             public readonly Queue<IntPtr> SetResults = new Queue<IntPtr>();
             public readonly Queue<bool> UnhookResults = new Queue<bool>();
             public readonly List<IntPtr> Unhooked = new List<IntPtr>();
+            public readonly List<uint> EventTypes = new List<uint>();
             private TaskbarWinEventCallback _callback;
 
             public int LastError { get { return 5; } }
@@ -129,11 +178,13 @@ namespace ChatGPTUsageFloating.Tests
                 backend.SetResults.Enqueue(new IntPtr(1));
                 backend.SetResults.Enqueue(new IntPtr(2));
                 backend.SetResults.Enqueue(new IntPtr(3));
+                backend.SetResults.Enqueue(new IntPtr(4));
                 return backend;
             }
 
             public IntPtr SetHook(uint eventType, TaskbarWinEventCallback callback)
             {
+                EventTypes.Add(eventType);
                 _callback = callback;
                 return SetResults.Count == 0 ? IntPtr.Zero : SetResults.Dequeue();
             }
@@ -144,9 +195,9 @@ namespace ChatGPTUsageFloating.Tests
                 return UnhookResults.Count == 0 || UnhookResults.Dequeue();
             }
 
-            public void Raise(uint eventType, int objectId, int childId)
+            public void Raise(uint eventType, IntPtr window, int objectId, int childId)
             {
-                _callback(IntPtr.Zero, eventType, IntPtr.Zero, objectId, childId, 0, 0);
+                _callback(IntPtr.Zero, eventType, window, objectId, childId, 0, 0);
             }
         }
 

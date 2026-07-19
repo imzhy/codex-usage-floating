@@ -69,29 +69,38 @@ namespace ChatGPTUsageFloating.UI
         private static readonly HashSet<TaskbarOverlayWatcher> FailedTeardownRoots =
             new HashSet<TaskbarOverlayWatcher>();
 
-        private readonly Action _restoreRequested;
+        private readonly Action _refreshRequested;
         private readonly ITaskbarEventHookBackend _backend;
+        private readonly Func<IntPtr, bool> _eventTargetsTaskbar;
         private readonly TaskbarWinEventCallback _callback;
         private IntPtr _foregroundHook;
         private IntPtr _showHook;
         private IntPtr _reorderHook;
+        private IntPtr _locationChangeHook;
         private bool _disposed;
 
-        public TaskbarOverlayWatcher(Action restoreRequested)
-            : this(restoreRequested, new NativeTaskbarEventHookBackend())
+        public TaskbarOverlayWatcher(Action refreshRequested)
+            : this(
+                refreshRequested,
+                new NativeTaskbarEventHookBackend(),
+                WindowsTaskbarLocator.IsTaskbarWindow)
         {
         }
 
         internal TaskbarOverlayWatcher(
-            Action restoreRequested,
-            ITaskbarEventHookBackend backend)
+            Action refreshRequested,
+            ITaskbarEventHookBackend backend,
+            Func<IntPtr, bool> eventTargetsTaskbar)
         {
-            if (restoreRequested == null)
-                throw new ArgumentNullException("restoreRequested");
+            if (refreshRequested == null)
+                throw new ArgumentNullException("refreshRequested");
             if (backend == null)
                 throw new ArgumentNullException("backend");
-            _restoreRequested = restoreRequested;
+            if (eventTargetsTaskbar == null)
+                throw new ArgumentNullException("eventTargetsTaskbar");
+            _refreshRequested = refreshRequested;
             _backend = backend;
+            _eventTargetsTaskbar = eventTargetsTaskbar;
             _callback = OnWinEvent;
         }
 
@@ -101,7 +110,8 @@ namespace ChatGPTUsageFloating.UI
             {
                 return _foregroundHook != IntPtr.Zero &&
                        _showHook != IntPtr.Zero &&
-                       _reorderHook != IntPtr.Zero;
+                       _reorderHook != IntPtr.Zero &&
+                       _locationChangeHook != IntPtr.Zero;
             }
         }
 
@@ -111,7 +121,8 @@ namespace ChatGPTUsageFloating.UI
             {
                 return _foregroundHook != IntPtr.Zero ||
                        _showHook != IntPtr.Zero ||
-                       _reorderHook != IntPtr.Zero;
+                       _reorderHook != IntPtr.Zero ||
+                       _locationChangeHook != IntPtr.Zero;
             }
         }
 
@@ -131,6 +142,13 @@ namespace ChatGPTUsageFloating.UI
             }
             _reorderHook = TryHook(TaskbarOverlayPolicy.EventObjectReorder);
             if (_reorderHook == IntPtr.Zero)
+            {
+                Stop();
+                return;
+            }
+            _locationChangeHook = TryHook(
+                TaskbarOverlayPolicy.EventObjectLocationChange);
+            if (_locationChangeHook == IntPtr.Zero)
                 Stop();
         }
 
@@ -139,6 +157,7 @@ namespace ChatGPTUsageFloating.UI
             TryUnhook(ref _foregroundHook);
             TryUnhook(ref _showHook);
             TryUnhook(ref _reorderHook);
+            TryUnhook(ref _locationChangeHook);
             if (HasAnyHook)
                 RootAfterFailedTeardown(this);
             else
@@ -194,13 +213,15 @@ namespace ChatGPTUsageFloating.UI
         {
             if (_disposed)
                 return;
-            if (TaskbarOverlayPolicy.ShouldRestore(
+            if (TaskbarOverlayPolicy.ShouldRefresh(
                 IsRunning,
                 eventType,
                 objectId,
-                childId))
+                childId,
+                eventType == TaskbarOverlayPolicy.EventObjectLocationChange &&
+                _eventTargetsTaskbar(window)))
             {
-                _restoreRequested();
+                _refreshRequested();
             }
         }
 

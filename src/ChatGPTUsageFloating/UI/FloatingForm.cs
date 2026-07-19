@@ -67,7 +67,7 @@ namespace ChatGPTUsageFloating.UI
         private bool _monitorStarted;
         private bool _exiting;
         private bool _systemEventsSubscribed;
-        private bool _taskbarRaisePending;
+        private bool _taskbarRefreshPending;
         private int _appliedDpi;
 
         public FloatingForm(UsageMonitor monitor, AppSettings settings)
@@ -118,7 +118,7 @@ namespace ChatGPTUsageFloating.UI
                 out menuItems);
             _menuItems = menuItems;
             _outsideClickMenuCloser = new OutsideClickMenuCloser(_menu);
-            _taskbarOverlayWatcher = new TaskbarOverlayWatcher(QueueTaskbarZOrderRestore);
+            _taskbarOverlayWatcher = new TaskbarOverlayWatcher(QueueTaskbarRefresh);
             UpdateMenuState();
             ContextMenuStrip = _menu;
             ApplyMenuTheme();
@@ -1323,9 +1323,9 @@ namespace ChatGPTUsageFloating.UI
             return true;
         }
 
-        private void QueueTaskbarZOrderRestore()
+        private void QueueTaskbarRefresh()
         {
-            if (_taskbarRaisePending ||
+            if (_taskbarRefreshPending ||
                 _displayMode != UsageDisplayMode.Taskbar ||
                 !Visible ||
                 !UiDispatchGuard.CanQueue(IsDisposed, Disposing, IsHandleCreated))
@@ -1333,18 +1333,21 @@ namespace ChatGPTUsageFloating.UI
                 return;
             }
 
-            _taskbarRaisePending = true;
+            _taskbarRefreshPending = true;
             try
             {
                 BeginInvoke((Action)(() =>
                 {
-                    _taskbarRaisePending = false;
+                    _taskbarRefreshPending = false;
                     if (_displayMode != UsageDisplayMode.Taskbar ||
                         !Visible ||
                         !UiDispatchGuard.CanQueue(IsDisposed, Disposing, IsHandleCreated))
                     {
                         return;
                     }
+
+                    if (ApplyTaskbarBounds())
+                        RenderLayeredSurface();
 
                     SetWindowPos(
                         Handle,
@@ -1358,7 +1361,7 @@ namespace ChatGPTUsageFloating.UI
             }
             catch (InvalidOperationException)
             {
-                _taskbarRaisePending = false;
+                _taskbarRefreshPending = false;
             }
         }
 

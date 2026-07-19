@@ -41,6 +41,24 @@ namespace ChatGPTUsageFloating.UI
 
     public static class WindowsTaskbarLocator
     {
+        private const uint GetAncestorRoot = 2;
+
+        internal static bool IsTaskbarWindow(IntPtr window)
+        {
+            if (window == IntPtr.Zero)
+                return false;
+
+            var root = GetAncestor(window, GetAncestorRoot);
+            if (root == IntPtr.Zero)
+                root = window;
+            var className = GetWindowClassName(root);
+            return string.Equals(className, "Shell_TrayWnd", StringComparison.Ordinal) ||
+                   string.Equals(
+                       className,
+                       "Shell_SecondaryTrayWnd",
+                       StringComparison.Ordinal);
+        }
+
         public static WindowsTaskbarInfo FindForScreen(Rectangle preferredScreen)
         {
             var taskbars = new List<WindowsTaskbarInfo>();
@@ -164,6 +182,9 @@ namespace ChatGPTUsageFloating.UI
             IntPtr window,
             StringBuilder className,
             int maximumCount);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetAncestor(IntPtr window, uint flags);
 
         [DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(IntPtr window);
